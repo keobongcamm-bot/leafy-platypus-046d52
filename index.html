@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StudyFlow — Quản lý học tập thông minh</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    body { font-family: 'Inter', sans-serif; }
+    .progress-ring__circle {
+      transition: stroke-dashoffset 0.35s;
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-900 dark:text-slate-100 transition-colors duration-200 min-h-screen">
+  <!-- Header -->
+  <header class="bg-white/80 dark:bg-slate-800/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-700 sticky top-0 z-10">
+    <div class="max-w-6xl mx-auto px-4 py-3.5 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-brand-600 flex items-center justify-center text-white font-bold text-lg shadow-sm">
+          S
+        </div>
+        <div>
+          <h1 class="font-bold text-lg leading-tight tracking-tight">StudyFlow</h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Tập trung • Kỷ luật • Tiến bộ</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="resetDemoBtn" title="Khôi phục dữ liệu mẫu" class="text-xs px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+          Dữ liệu mẫu
+        </button>
+        <button id="themeToggle" class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 transition" aria-label="Đổi giao diện">
+          <span id="themeIcon">🌙</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-6xl mx-auto px-4 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+    
+    <!-- Left Column: Pomodoro & Stats (5 cols) -->
+    <div class="lg:col-span-5 space-y-6">
+      
+      <!-- Pomodoro Card -->
+      <section class="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-sm border border-slate-200/70 dark:border-slate-700/70">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="font-semibold text-base flex items-center gap-2">
+            <span>⏱️</span> Đồng hồ Pomodoro
+          </h2>
+          <span id="sessionBadge" class="text-xs font-medium px-2.5 py-1 rounded-full bg-brand-50 text-brand-600 dark:bg-brand-500/20 dark:text-brand-100">
+            Phiên học tập
+          </span>
+        </div>
+
+        <!-- Mode Selector -->
+        <div class="grid grid-cols-3 gap-1.5 bg-slate-100 dark:bg-slate-700/60 p-1 rounded-xl mb-6">
+          <button data-mode="focus" class="mode-btn py-1.5 text-xs font-semibold rounded-lg bg-white dark:bg-slate-800 shadow-sm text-brand-600 dark:text-brand-400 transition">
+            Học (25p)
+          </button>
+          <button data-mode="short" class="mode-btn py-1.5 text-xs font-medium rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900 transition">
+            Nghỉ ngắn (5p)
+          </button>
+          <button data-mode="long" class="mode-btn py-1.5 text-xs font-medium rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900 transition">
+            Nghỉ dài (15p)
+          </button>
+        </div>
+
+        <!-- Timer Circle -->
+        <div class="relative w-48 h-48 mx-auto mb-6 flex items-center justify-center">
+          <svg class="w-48 h-48" viewBox="0 0 120 120">
+            <circle class="text-slate-100 dark:text-slate-700" stroke-width="8" stroke="currentColor" fill="transparent" r="52" cx="60" cy="60" />
+            <circle id="progressRing" class="progress-ring__circle text-brand-600" stroke-width="8" stroke-linecap="round" stroke="currentColor" fill="transparent" r="52" cx="60" cy="60" stroke-dasharray="326.72" stroke-dashoffset="0" />
+          </svg>
+          <div class="absolute text-center">
+            <div id="timerDisplay" class="text-4xl font-bold tracking-tight tabular-nums">25:00</div>
+            <div id="timerStatus" class="text-xs text-slate-400 mt-1">Sẵn sàng</div>
+          </div>
+        </div>
+
+        <!-- Controls -->
+        <div class="flex items-center justify-center gap-3">
+          <button id="startPauseBtn" class="px-6 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm shadow-sm transition flex items-center gap-2">
+            <span>▶</span> Bắt đầu
+          </button>
+          <button id="resetTimerBtn" class="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 text-sm font-medium transition">
+            Đặt lại
+          </button>
+        </div>
+      </section>
+
+      <!-- Daily Goal & Weekly Chart -->
+      <section class="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-sm border border-slate-200/70 dark:border-slate-700/70">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="font-semibold text-base flex items-center gap-2">
+            <span>📊</span> Tiến độ học tập
+          </h2>
+          <div class="flex items-center gap-1.5 text-xs">
+            <span class="text-slate-500">Mục tiêu:</span>
+            <select id="dailyGoalSelect" class="bg-slate-100 dark:bg-slate-700 rounded-md px-2 py-1 font-medium outline-none">
+              <option value="60">1 giờ/ngày</option>
+              <option value="120" selected>2 giờ/ngày</option>
+              <option value="180">3 giờ/ngày</option>
+              <option value="240">4 giờ/ngày</option>
+              <option value="300">5 giờ/ngày</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Today Progress -->
+        <div class="mb-5">
+          <div class="flex justify-between text-xs mb-1.5">
+            <span class="text-slate-500 dark:text-slate-400">Hôm nay: <strong id="todayMinutes" class="text-slate-800 dark:text-white">0</strong> phút</span>
+            <span id="goalPercent" class="font-semibold text-brand-600">0%</span>
+          </div>
+          <div class="w-full bg-slate-100 dark:bg-slate-700 h-2.5 rounded-full overflow-hidden">
+            <div id="goalProgressBar" class="bg-brand-600 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- Weekly Bar Chart -->
+        <div>
+          <p class="text-xs font-medium text-slate-500 dark:text-slate-400 mb-3">7 ngày gần nhất (phút)</p>
+          <div id="weeklyChart" class="grid grid-cols-7 gap-2 items-end h-28 pt-4">
+            <!-- Bars rendered by JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- Quick Notes -->
+      <section class="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-sm border border-slate-200/70 dark:border-slate-700/70">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="font-semibold text-base flex items-center gap-2">
+            <span>📝</span> Ghi chú nhanh
+          </h2>
+          <span id="noteSavedStatus" class="text-[11px] text-emerald-600 dark:text-emerald-400 opacity-0 transition-opacity">Đã lưu</span>
+        </div>
+        <textarea id="quickNotes" rows="3" placeholder="Ghi lại công thức cần nhớ, từ vựng mới hoặc nhắc nhở..." class="w-full text-sm bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-brand-500 resize-none"></textarea>
+      </section>
+
+    </div>
+
+    <!-- Right Column: Task Manager (7 cols) -->
+    <div class="lg:col-span-7">
+      <section class="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-sm border border-slate-200/70 dark:border-slate-700/70 h-full flex flex-col">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+          <div>
+            <h2 class="font-semibold text-base flex items-center gap-2">
+              <span>📚</span> Nhiệm vụ & Bài tập
+            </h2>
+            <p id="taskSummary" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">0 hoàn thành / 0 nhiệm vụ</p>
+          </div>
+
+          <!-- Filter -->
+          <div class="flex items-center gap-2">
+            <select id="subjectFilter" class="text-xs bg-slate-100 dark:bg-slate-700 rounded-lg px-2.5 py-1.5 outline-none font-medium">
+              <option value="all">Tất cả môn</option>
+              <option value="Toán">Toán</option>
+              <option value="Vật Lý">Vật Lý</option>
+              <option value="Hóa Học">Hóa Học</option>
+              <option value="Ngữ Văn">Ngữ Văn</option>
+              <option value="Tiếng Anh">Tiếng Anh</option>
+              <option value="Tin Học">Tin Học</option>
+              <option value="Khác">Khác</option>
+            </select>
+            <select id="statusFilter" class="text-xs bg-slate-100 dark:bg-slate-700 rounded-lg px-2.5 py-1.5 outline-none font-medium">
+              <option value="all">Tất cả</option>
+              <option value="pending">Chưa xong</option>
+              <option value="completed">Đã xong</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Add Task Form -->
+        <form id="addTaskForm" class="bg-slate-50 dark:bg-slate-900/50 p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-700/80 mb-5 space-y-3">
+          <input id="taskTitleInput" type="text" required placeholder="Tên bài tập hoặc nội dung cần ôn (VD: Làm 10 câu hàm số bậc hai)..." class="w-full text-sm bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-500" />
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="taskSubjectInput" class="text-xs bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-2 outline-none">
+              <option value="Toán">📐 Toán</option>
+              <option value="Vật Lý">⚡ Vật Lý</option>
+              <option value="Hóa Học">🧪 Hóa Học</option>
+              <option value="Ngữ Văn">📖 Ngữ Văn</option>
+              <option value="Tiếng Anh">🌍 Tiếng Anh</option>
+              <option value="Tin Học">💻 Tin Học</option>
+              <option value="Khác">📌 Khác</option>
+            </select>
+            <select id="taskPriorityInput" class="text-xs bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-2 outline-none">
+              <option value="high">🔴 Ưu tiên cao</option>
+              <option value="medium" selected>🟡 Trung bình</option>
+              <option value="low">🟢 Nhẹ nhàng</option>
+            </select>
+            <input id="taskDueInput" type="date" class="text-xs bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-2 outline-none" />
+            <button type="submit" class="ml-auto px-4 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold transition shadow-sm">
+              + Thêm nhiệm vụ
+            </button>
+          </div>
+        </form>
+
+        <!-- Task List -->
+        <div id="taskList" class="space-y-2.5 flex-1 overflow-y-auto max-h-[520px] pr-1">
+          <!-- Tasks rendered by JS -->
+        </div>
+      </section>
+    </div>
+
+  </main>
+
+  <script>
+    // --- State Management ---
+    const STORAGE_KEY = 'studyflow_data_v1';
+    const MODES = {
+      focus: { label: 'Phiên học tập', minutes: 25, color: 'text-brand-600' },
+      short: { label: 'Nghỉ ngắn', minutes: 5, color: 'text-emerald-500' },
+      long: { label: 'Nghỉ dài', minutes: 15, color: 'text-sky-500' }
+    };
+
+    const getTodayStr = () => new Date().toISOString().split('T')[0];
+
+    function getDefaultData() {
+      const today = new Date();
+      const weekly = {};
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date(today);
+        d.setDate(today.getDate() - i);
+        const key = d.toISOString().split('T')[0];
+        weekly[key] = i === 0 ? 45 : Math.floor(Math.random() * 90) + 30;
+      }
+      return {
+        darkMode: false,
+        dailyGoal: 120,
+        weeklyMinutes: weekly,
+        notes: '• Công thức đỉnh parabol: x = -b / (2a)
+• Ôn từ vựng Unit 4 trước thứ 6',
+        tasks: [
+          { id: 1, title: 'Giải bài tập Hàm số và Đồ thị (SGK Toán 10)', subject: 'Toán', priority: 'high', due: getTodayStr(), completed: false },
+          { id: 2, title: 'Soạn bài phân tích tác phẩm văn học', subject: 'Ngữ Văn', priority: 'medium', due: getTodayStr(), completed: true },
+          { id: 3, title: 'Luyện nghe & từ vựng chủ đề Music', subject: 'Tiếng Anh', priority: 'low', due: '', completed: false }
+        ]
+      };
+    }
+
+    let appData = JSON.parse(localStorage.getItem(STORAGE_KEY)) || getDefaultData();
+    if (!appData.weeklyMinutes[getTodayStr()]) {
+      appData.weeklyMinutes[getTodayStr()] = 0;
+    }
+
+    function saveData() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+    }
+
+    // --- Theme ---
+    const themeToggle = document.getElementById('themeToggle');
+    const themeIcon = document.getElementById('themeIcon');
+    function applyTheme() {
+      if (appData.darkMode) {
+        document.documentElement.classList.add('dark');
+        themeIcon.textContent = '☀️';
+      } else {
+        document.documentElement.classList.remove('dark');
+        themeIcon.textContent = '🌙';
+      }
+    }
+    themeToggle.addEventListener('click', () => {
+      appData.darkMode = !appData.darkMode;
+      saveData();
+      applyTheme();
+    });
+    applyTheme();
+
+    // --- Pomodoro Timer ---
+    let currentMode = 'focus';
+    let timeLeft = MODES.focus.minutes * 60;
+    let totalTime = MODES.focus.minutes * 60;
+    let timerInterval = null;
+    let isRunning = false;
+
+    const timerDisplay = document.getElementById('timerDisplay');
+    const timerStatus = document.getElementById('timerStatus');
+    const sessionBadge = document.getElementById('sessionBadge');
+    const startPauseBtn = document.getElementById('startPauseBtn');
+    const resetTimerBtn = document.getElementById('resetTimerBtn');
+    const progressRing = document.getElementById('progressRing');
+    const circumference = 2 * Math.PI * 52;
+
+    function playBell() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        gain.gain.setValueAtTime(0.15, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.8);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.8);
+      } catch (e) {}
+    }
+
+    function updateTimerUI() {
+      const mins = Math.floor(timeLeft / 60).toString().padStart(2, '0');
+      const secs = (timeLeft % 60).toString().padStart(2, '0');
+      timerDisplay.textContent = `${mins}:${secs}`;
+      const offset = circumference - (timeLeft / totalTime) * circumference;
+      progressRing.style.strokeDashoffset = offset;
+    }
+
+    function switchMode(mode) {
+      pauseTimer();
+      currentMode = mode;
+      totalTime = MODES[mode].minutes * 60;
+      timeLeft = totalTime;
+      sessionBadge.textContent = MODES[mode].label;
+      timerStatus.textContent = 'Sẵn sàng';
+
+      document.querySelectorAll('.mode-btn').forEach(btn => {
+        if (btn.dataset.mode === mode) {
+          btn.className = 'mode-btn py-1.5 text-xs font-semibold rounded-lg bg-white dark:bg-slate-800 shadow-sm text-brand-600 dark:text-brand-400 transition';
+        } else {
+          btn.className = 'mode-btn py-1.5 text-xs font-medium rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900 transition';
+        }
+      });
+      updateTimerUI();
+    }
+
+    function startTimer() {
+      if (isRunning) return;
+      isRunning = true;
+      startPauseBtn.innerHTML = '<span>⏸</span> Tạm dừng';
+      timerStatus.textContent = 'Đang chạy...';
+      timerInterval = setInterval(() => {
+        if (timeLeft > 0) {
+          timeLeft--;
+          updateTimerUI();
+        } else {
+          pauseTimer();
+          playBell();
+          timerStatus.textContent = 'Hoàn thành!';
+          if (currentMode === 'focus') {
+            const today = getTodayStr();
+            appData.weeklyMinutes[today] = (appData.weeklyMinutes[today] || 0) + MODES.focus.minutes;
+            saveData();
+            renderStats();
+          }
+        }
+      }, 1000);
+    }
+
+    function pauseTimer() {
+      isRunning = false;
+      clearInterval(timerInterval);
+      startPauseBtn.innerHTML = '<span>▶</span> Bắt đầu';
+      if (timeLeft > 0) timerStatus.textContent = 'Tạm dừng';
+    }
+
+    startPauseBtn.addEventListener('click', () => isRunning ? pauseTimer() : startTimer());
+    resetTimerBtn.addEventListener('click', () => switchMode(currentMode));
+    document.querySelectorAll('.mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchMode(btn.dataset.mode));
+    });
+    updateTimerUI();
+
+    // --- Stats & Chart ---
+    const dailyGoalSelect = document.getElementById('dailyGoalSelect');
+    const todayMinutesEl = document.getElementById('todayMinutes');
+    const goalPercentEl = document.getElementById('goalPercent');
+    const goalProgressBar = document.getElementById('goalProgressBar');
+    const weeklyChart = document.getElementById('weeklyChart');
+
+    dailyGoalSelect.value = appData.dailyGoal;
+    dailyGoalSelect.addEventListener('change', (e) => {
+      appData.dailyGoal = Number(e.target.value);
+      saveData();
+      renderStats();
+    });
+
+    function renderStats() {
+      const today = getTodayStr();
+      const mins = appData.weeklyMinutes[today] || 0;
+      const pct = Math.min(100, Math.round((mins / appData.dailyGoal) * 100));
+
+      todayMinutesEl.textContent = mins;
+      goalPercentEl.textContent = `${pct}%`;
+      goalProgressBar.style.width = `${pct}%`;
+
+      // Last 7 days
+      const days = [];
+      const dayNames = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+      let maxVal = appData.dailyGoal;
+
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date();
+        d.setDate(d.getDate() - i);
+        const key = d.toISOString().split('T')[0];
+        const val = appData.weeklyMinutes[key] || 0;
+        if (val > maxVal) maxVal = val;
+        days.push({ label: dayNames[d.getDay()], val, isToday: i === 0 });
+      }
+
+      weeklyChart.innerHTML = days.map(d => {
+        const heightPct = Math.max(8, Math.round((d.val / maxVal) * 100));
+        return `
+          <div class="flex flex-col items-center gap-1.5 h-full justify-end">
+            <span class="text-[10px] text-slate-400 font-medium">${d.val}</span>
+            <div class="w-full max-w-[26px] rounded-t-md transition-all duration-500 ${d.isToday ? 'bg-brand-600' : 'bg-brand-200 dark:bg-slate-700'}" style="height: ${heightPct}%"></div>
+            <span class="text-[11px] font-medium ${d.isToday ? 'text-brand-600 font-bold' : 'text-slate-500'}">${d.label}</span>
+          </div>
+        `;
+      }).join('');
+    }
+    renderStats();
+
+    // --- Quick Notes ---
+    const quickNotes = document.getElementById('quickNotes');
+    const noteSavedStatus = document.getElementById('noteSavedStatus');
+    quickNotes.value = appData.notes || '';
+    let noteTimeout;
+    quickNotes.addEventListener('input', () => {
+      appData.notes = quickNotes.value;
+      saveData();
+      noteSavedStatus.classList.remove('opacity-0');
+      clearTimeout(noteTimeout);
+      noteTimeout = setTimeout(() => noteSavedStatus.classList.add('opacity-0'), 1200);
+    });
+
+    // --- Task Manager ---
+    const addTaskForm = document.getElementById('addTaskForm');
+    const taskList = document.getElementById('taskList');
+    const taskSummary = document.getElementById('taskSummary');
+    const subjectFilter = document.getElementById('subjectFilter');
+    const statusFilter = document.getElementById('statusFilter');
+
+    const subjectColors = {
+      'Toán': 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300',
+      'Vật Lý': 'bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300',
+      'Hóa Học': 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300',
+      'Ngữ Văn': 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300',
+      'Tiếng Anh': 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300',
+      'Tin Học': 'bg-cyan-100 text-cyan-700 dark:bg-cyan-900/40 dark:text-cyan-300',
+      'Khác': 'bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-300'
+    };
+
+    const priorityLabels = {
+      high: '<span class="text-rose-500 font-medium">● Cao</span>',
+      medium: '<span class="text-amber-500 font-medium">● TB</span>',
+      low: '<span class="text-emerald-500 font-medium">● Thấp</span>'
+    };
+
+    function renderTasks() {
+      const subF = subjectFilter.value;
+      const statF = statusFilter.value;
+
+      const completedCount = appData.tasks.filter(t => t.completed).length;
+      taskSummary.textContent = `${completedCount} hoàn thành / ${appData.tasks.length} nhiệm vụ`;
+
+      const filtered = appData.tasks.filter(t => {
+        const matchSub = subF === 'all' || t.subject === subF;
+        const matchStat = statF === 'all' || (statF === 'completed' ? t.completed : !t.completed);
+        return matchSub && matchStat;
+      });
+
+      if (filtered.length === 0) {
+        taskList.innerHTML = `<div class="text-center py-10 text-sm text-slate-400">Chưa có nhiệm vụ nào phù hợp.</div>`;
+        return;
+      }
+
+      taskList.innerHTML = filtered.map(task => `
+        <div class="flex items-start justify-between gap-3 p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-800/60 hover:border-brand-300 transition group">
+          <div class="flex items-start gap-3">
+            <input type="checkbox" ${task.completed ? 'checked' : ''} onchange="toggleTask(${task.id})" class="mt-1 w-4 h-4 rounded accent-brand-600 cursor-pointer" />
+            <div>
+              <p class="text-sm font-medium ${task.completed ? 'line-through text-slate-400' : ''}">${task.title}</p>
+              <div class="flex flex-wrap items-center gap-2 mt-1.5 text-[11px]">
+                <span class="px-2 py-0.5 rounded-md font-medium ${subjectColors[task.subject] || subjectColors['Khác']}">${task.subject}</span>
+                ${priorityLabels[task.priority]}
+                ${task.due ? `<span class="text-slate-400">📅 ${task.due}</span>` : ''}
+              </div>
+            </div>
+          </div>
+          <button onclick="deleteTask(${task.id})" class="text-slate-400 hover:text-rose-500 text-xs opacity-0 group-hover:opacity-100 transition px-1.5 py-1" title="Xóa">
+            ✕
+          </button>
+        </div>
+      `).join('');
+    }
+
+    window.toggleTask = (id) => {
+      const t = appData.tasks.find(item => item.id === id);
+      if (t) {
+        t.completed = !t.completed;
+        saveData();
+        renderTasks();
+      }
+    };
+
+    window.deleteTask = (id) => {
+      appData.tasks = appData.tasks.filter(item => item.id !== id);
+      saveData();
+      renderTasks();
+    };
+
+    addTaskForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const title = document.getElementById('taskTitleInput').value.trim();
+      if (!title) return;
+      appData.tasks.unshift({
+        id: Date.now(),
+        title,
+        subject: document.getElementById('taskSubjectInput').value,
+        priority: document.getElementById('taskPriorityInput').value,
+        due: document.getElementById('taskDueInput').value,
+        completed: false
+      });
+      saveData();
+      renderTasks();
+      document.getElementById('taskTitleInput').value = '';
+    });
+
+    subjectFilter.addEventListener('change', renderTasks);
+    statusFilter.addEventListener('change', renderTasks);
+
+    document.getElementById('resetDemoBtn').addEventListener('click', () => {
+      appData = getDefaultData();
+      saveData();
+      applyTheme();
+      dailyGoalSelect.value = appData.dailyGoal;
+      quickNotes.value = appData.notes;
+      renderStats();
+      renderTasks();
+    });
+
+    renderTasks();
+  </script>
+</body>
+</html>
